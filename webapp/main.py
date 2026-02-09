@@ -1,5 +1,6 @@
 import os
 import base64
+import hashlib
 from typing import Union
 from os.path import dirname, abspath, join
 from fastapi import FastAPI
@@ -18,6 +19,27 @@ class Body(BaseModel):
     length: Union[int, None] = 20
 
 
+# Create a Pydantic model named "Token" with a single field "token" of type str
+class Token(BaseModel):
+    token: str
+
+
+# Create a FastAPI endpoint that accepts a POST request with a JSON body
+# containing a single field called "text" and returns a checksum of the text
+class Text(BaseModel):
+    text: str
+
+
+class Checksum(BaseModel):
+    checksum: str
+
+
+@app.post('/checksum')
+def checksum(body: Text):
+    checksum_value = hashlib.sha256(body.text.encode()).hexdigest()
+    return Checksum(checksum=checksum_value)
+
+
 @app.get('/')
 def root():
     html_path = join(static_path, "index.html")
@@ -27,7 +49,8 @@ def root():
 @app.post('/generate')
 def generate(body: Body):
     """
-    Generate a pseudo-random token ID of twenty characters by default. Example POST request body:
+    Generate a pseudo-random token ID of twenty characters by default.
+    Example POST request body:
 
     {
         "length": 20
